@@ -1,0 +1,991 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gran Aventura: Las Regiones Naturales del Perú</title>
+    <style>
+        :root {
+            --costa-color: #f39c12;
+            --sierra-color: #d35400;
+            --selva-color: #27ae60;
+            --bg-color: #f4f7f6;
+            --card-bg: #ffffff;
+            --text-color: #2c3e50;
+            --correct-color: #2ecc71;
+            --wrong-color: #e74c3c;
+            --accent-color: #3498db;
+        }
+
+        * {
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 15px;
+        }
+
+        #game-container {
+            background: var(--card-bg);
+            border-radius: 20px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.15);
+            width: 100%;
+            max-width: 800px;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            min-height: 600px;
+            position: relative;
+        }
+
+        /* HEADER & SCOREBOARD */
+        header {
+            background: linear-gradient(135deg, #2c3e50, #3498db);
+            color: white;
+            padding: 20px;
+            text-align: center;
+        }
+
+        header h1 {
+            font-size: 1.8rem;
+            margin-bottom: 10px;
+        }
+
+        .stats-bar {
+            display: flex;
+            justify-content: space-around;
+            background: rgba(255, 255, 255, 0.15);
+            padding: 10px;
+            border-radius: 10px;
+            font-weight: bold;
+            font-size: 1.1rem;
+        }
+
+        .badge {
+            padding: 3px 10px;
+            border-radius: 12px;
+            background: rgba(255, 255, 255, 0.2);
+            font-size: 0.9rem;
+        }
+
+        /* MAIN CONTENT AREA */
+        #content-area {
+            padding: 25px;
+            flex-grow: 1;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+
+        /* START SCREEN */
+        .screen {
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+            gap: 20px;
+        }
+
+        .screen.active {
+            display: flex;
+        }
+
+        .btn {
+            background-color: var(--accent-color);
+            color: white;
+            border: none;
+            padding: 14px 28px;
+            font-size: 1.2rem;
+            font-weight: bold;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 12px rgba(0,0,0,0.15);
+            filter: brightness(1.1);
+        }
+
+        .btn:disabled {
+            background-color: #bdc3c7;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+
+        /* QUESTION STYLES */
+        .q-header {
+            width: 100%;
+            margin-bottom: 20px;
+            text-align: left;
+        }
+
+        .q-number {
+            color: #7f8c8d;
+            font-size: 0.9rem;
+            font-weight: bold;
+            text-transform: uppercase;
+        }
+
+        .q-text {
+            font-size: 1.3rem;
+            margin-top: 5px;
+            color: #2c3e50;
+        }
+
+        /* Multiple Choice & VF */
+        .options-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 12px;
+            width: 100%;
+            margin-bottom: 20px;
+        }
+
+        @media (min-width: 600px) {
+            .options-grid.two-cols {
+                grid-template-columns: 1fr 1fr;
+            }
+        }
+
+        .option-btn {
+            background: #f8f9fa;
+            border: 2px solid #e9ecef;
+            padding: 15px;
+            border-radius: 12px;
+            text-align: left;
+            font-size: 1.05rem;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .option-btn:hover {
+            border-color: var(--accent-color);
+            background: #ebf5fb;
+        }
+
+        .option-btn.selected {
+            border-color: var(--accent-color);
+            background: #d4e6f1;
+            font-weight: bold;
+        }
+
+        /* Text Input Questions */
+        .input-box {
+            width: 100%;
+            padding: 15px;
+            font-size: 1.2rem;
+            border: 2px solid #ced4da;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            outline: none;
+        }
+
+        .input-box:focus {
+            border-color: var(--accent-color);
+        }
+
+        /* Matching Questions */
+        .match-container {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            width: 100%;
+            margin-bottom: 20px;
+        }
+
+        .match-col {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .match-item {
+            padding: 12px;
+            background: #f1f3f5;
+            border: 2px solid #dee2e6;
+            border-radius: 8px;
+            cursor: pointer;
+            text-align: center;
+            font-size: 0.95rem;
+            min-height: 50px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .match-item.selected {
+            border-color: var(--accent-color);
+            background: #e7f5ff;
+            font-weight: bold;
+        }
+
+        .match-item.matched {
+            background: #d3f9d8;
+            border-color: #2b8a3e;
+            cursor: default;
+        }
+
+        /* Drag & Drop */
+        .drag-container {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            width: 100%;
+            margin-bottom: 20px;
+        }
+
+        .drag-items {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            padding: 10px;
+            background: #e9ecef;
+            border-radius: 10px;
+            min-height: 60px;
+        }
+
+        .drag-item {
+            padding: 8px 15px;
+            background: white;
+            border: 1px solid #ced4da;
+            border-radius: 20px;
+            cursor: grab;
+            font-weight: bold;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+        }
+
+        .drop-zones {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 10px;
+        }
+
+        .drop-zone {
+            background: #f8f9fa;
+            border: 2px dashed #adb5bd;
+            border-radius: 10px;
+            padding: 10px;
+            min-height: 100px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .drop-zone h4 {
+            font-size: 0.9rem;
+            color: #495057;
+            margin-bottom: 5px;
+        }
+
+        /* FEEDBACK AREA */
+        #feedback {
+            margin-top: 15px;
+            padding: 12px;
+            border-radius: 8px;
+            font-weight: bold;
+            text-align: center;
+            display: none;
+        }
+
+        #feedback.correct {
+            display: block;
+            background-color: #d4edda;
+            color: #155724;
+            border: 1fr solid #c3e6cb;
+        }
+
+        #feedback.wrong {
+            display: block;
+            background-color: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+
+        /* ACTION BUTTONS */
+        .action-bar {
+            display: flex;
+            justify-content: flex-end;
+            margin-top: 15px;
+        }
+
+        /* END SCREEN */
+        .trophy {
+            font-size: 5rem;
+            animation: bounce 1s infinite alternate;
+        }
+
+        @keyframes bounce {
+            from { transform: translateY(0); }
+            to { transform: translateY(-15px); }
+        }
+
+        .summary-card {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 12px;
+            width: 100%;
+            margin: 15px 0;
+            text-align: left;
+        }
+
+        .summary-card p {
+            margin: 8px 0;
+            font-size: 1.1rem;
+        }
+    </style>
+</head>
+<body>
+
+<div id="game-container">
+    <header>
+        <h1>¡Exploradores del Perú! 🇵🇪</h1>
+        <p style="font-size: 0.9rem; opacity: 0.9;">Comprensión de Lectura: Díptico de las Regiones Naturales</p>
+        <div class="stats-bar" style="margin-top: 15px;">
+            <div>Puntos: <span id="score">0</span></div>
+            <div>Nivel: <span id="level-badge" class="badge">1 - Fácil</span></div>
+            <div>Pregunta: <span id="q-progress">1/20</span></div>
+        </div>
+    </header>
+
+    <div id="content-area">
+        <!-- START SCREEN -->
+        <div id="start-screen" class="screen active">
+            <h2 style="color: var(--accent-color);">¡Bienvenidos a la Aventura!</h2>
+            <p style="font-size: 1.1rem; max-width: 600px;">
+                Demuestra lo que aprendiste sobre el <strong>díptico de las regiones naturales del Perú</strong> (Costa, Sierra y Selva). 
+                Supera los 3 niveles de desafío para obtener el título de <strong>Gran Explorador Patrio</strong>.
+            </p>
+            <div style="text-align: left; background: #e8f4f8; padding: 15px; border-radius: 10px; width: 100%; max-width: 500px;">
+                <strong>🎮 Instrucciones:</strong>
+                <ul style="margin-left: 20px; margin-top: 5px;">
+                    <li>Completa las 20 preguntas divididas en 3 niveles.</li>
+                    <li>Lee atentamente cada pregunta antes de responder.</li>
+                    <li>Ganarás puntos por cada respuesta correcta.</li>
+                    <li>Debes validar tu respuesta para avanzar a la siguiente.</li>
+                </ul>
+            </div>
+            <button class="btn" onclick="startGame()">¡Empezar Aventura!</button>
+        </div>
+
+        <!-- GAMEPLAY SCREEN -->
+        <div id="game-screen" class="screen">
+            <div class="q-header">
+                <span class="q-number" id="q-type-label">Pregunta</span>
+                <h3 class="q-text" id="q-text">Cargando pregunta...</h3>
+            </div>
+
+            <!-- Dynamic Interactive Area -->
+            <div id="interactive-area" style="width: 100%;"></div>
+
+            <div id="feedback"></div>
+
+            <div class="action-bar" style="width: 100%;">
+                <button id="submit-btn" class="btn" onclick="validateAnswer()">Comprobar Respuesta</button>
+                <button id="next-btn" class="btn" onclick="nextQuestion()" style="display: none;">Siguiente Pregunta ➔</button>
+            </div>
+        </div>
+
+        <!-- END SCREEN -->
+        <div id="end-screen" class="screen">
+            <div class="trophy">🏆</div>
+            <h2>¡Felicidades, Explorador!</h2>
+            <p id="reward-message" style="font-size: 1.2rem; font-weight: bold; color: var(--accent-color);"></p>
+
+            <div class="summary-card">
+                <p>🏅 <strong>Puntaje Final:</strong> <span id="final-score">0</span> puntos</p>
+                <p>✅ <strong>Respuestas Correctas:</strong> <span id="correct-count">0</span> / 20</p>
+                <p>🌟 <strong>Nivel Alcanzado:</strong> ¡Experto del Perú!</p>
+            </div>
+
+            <button class="btn" onclick="restartGame()">Volver a Jugar 🔄</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    // AUDIO SYNTHESIZER (Web Audio API for zero external dependencies)
+    const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+
+    function playSound(type) {
+        if (audioCtx.state === 'suspended') {
+            audioCtx.resume();
+        }
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+
+        if (type === 'correct') {
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(523.25, audioCtx.currentTime); // C5
+            osc.frequency.exponentialRampToValueAtTime(659.25, audioCtx.currentTime + 0.1); // E5
+            osc.frequency.exponentialRampToValueAtTime(783.99, audioCtx.currentTime + 0.2); // G5
+            gain.gain.setValueAtTime(0.3, audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.4);
+            osc.start();
+            osc.stop(audioCtx.currentTime + 0.4);
+        } else if (type === 'wrong') {
+            osc.type = 'sawtooth';
+            osc.frequency.setValueAtTime(220, audioCtx.currentTime); // A3
+            osc.frequency.exponentialRampToValueAtTime(130.81, audioCtx.currentTime + 0.2); // C3
+            gain.gain.setValueAtTime(0.3, audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.3);
+            osc.start();
+            osc.stop(audioCtx.currentTime + 0.3);
+        } else if (type === 'win') {
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(440, audioCtx.currentTime);
+            osc.frequency.exponentialRampToValueAtTime(880, audioCtx.currentTime + 0.5);
+            gain.gain.setValueAtTime(0.3, audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.6);
+            osc.start();
+            osc.stop(audioCtx.currentTime + 0.6);
+        }
+    }
+
+    // GAME DATA (20 Questions based on the reading session)
+    const questions = [
+        // NIVEL 1: FÁCIL (1-7)
+        {
+            level: 1,
+            type: "mc",
+            question: "¿Cuáles son las tres regiones naturales principales presentadas en el díptico?",
+            options: ["Norte, Centro y Sur", "Costa, Sierra y Selva", "Mar, Montaña y Bosque", "Playa, Valle y Río"],
+            answer: 1,
+            points: 10
+        },
+        {
+            level: 1,
+            type: "mc",
+            question: "¿Qué región del Perú se encuentra ubicada junto al Océano Pacífico?",
+            options: ["Sierra", "Selva", "Costa", "Antártida"],
+            answer: 2,
+            points: 10
+        },
+        {
+            level: 1,
+            type: "vf",
+            question: "El propósito de un díptico es transmitir información de manera clara utilizando texto e imágenes.",
+            options: ["Verdadero", "Falso"],
+            answer: 0,
+            points: 10
+        },
+        {
+            level: 1,
+            type: "mc",
+            question: "¿Qué región se caracteriza por presentar bosques tropicales y ríos caudalosos?",
+            options: ["Costa", "Sierra", "Selva", "Mar Peruano"],
+            answer: 2,
+            points: 10
+        },
+        {
+            level: 1,
+            type: "fill",
+            question: "La región de la ____________ se caracteriza por sus montañas, valles y la Cordillera de los Andes.",
+            answer: "sierra",
+            points: 10
+        },
+        {
+            level: 1,
+            type: "vf",
+            question: "En la Costa del Perú podemos encontrar playas, desiertos y valles fértiles.",
+            options: ["Verdadero", "Falso"],
+            answer: 0,
+            points: 10
+        },
+        {
+            level: 1,
+            type: "mc",
+            question: "¿En qué tipo de texto informativo plegado en dos partes leímos sobre las regiones?",
+            options: ["Tríptico", "Díptico", "Afiche", "Cuento"],
+            answer: 1,
+            points: 10
+        },
+
+        // NIVEL 2: INTERMEDIO (8-14)
+        {
+            level: 2,
+            type: "match",
+            question: "Relaciona cada región con su característica geográfica principal:",
+            pairs: [
+                { left: "Costa", right: "Playas y desiertos" },
+                { left: "Sierra", right: "Montañas y nevados" },
+                { left: "Selva", right: "Bosques y ríos caudalosos" }
+            ],
+            points: 15
+        },
+        {
+            level: 2,
+            type: "drag",
+            question: "Clasifica los siguientes animales en la región que les corresponde principalmente:",
+            categories: ["Costa", "Sierra", "Selva"],
+            items: [
+                { text: "Pelícano", cat: "Costa" },
+                { text: "Vicuña", cat: "Sierra" },
+                { text: "Jaguar", cat: "Selva" },
+                { text: "Lobo Marino", cat: "Costa" }
+            ],
+            points: 15
+        },
+        {
+            level: 2,
+            type: "vf",
+            question: "Todas las regiones del Perú tienen exactamente el mismo clima, paisaje y vegetación.",
+            options: ["Verdadero", "Falso"],
+            answer: 1,
+            points: 15
+        },
+        {
+            level: 2,
+            type: "mc",
+            question: "Al aplicar el 'Código de Colores' en la lectura, ¿qué color le correspondió a la Sierra?",
+            options: ["Azul", "Verde", "Marrón", "Rojo"],
+            answer: 2,
+            points: 15
+        },
+        {
+            level: 2,
+            type: "drag",
+            question: "Clasifica los siguientes elementos del paisaje:",
+            categories: ["Costa", "Sierra", "Selva"],
+            items: [
+                { text: "Desierto", cat: "Costa" },
+                { text: "Meseta", cat: "Sierra" },
+                { text: "Bosque Tropical", cat: "Selva" }
+            ],
+            points: 15
+        },
+        {
+            level: 2,
+            type: "fill",
+            question: "Animal como el cóndor o la vicuña pertenecen a la región de la ____________.",
+            answer: "sierra",
+            points: 15
+        },
+        {
+            level: 2,
+            type: "match",
+            question: "Relaciona el color asignado en la lectura con su respectiva región:",
+            pairs: [
+                { left: "Azul", right: "Costa" },
+                { left: "Marrón", right: "Sierra" },
+                { left: "Verde", right: "Selva" }
+            ],
+            points: 15
+        },
+
+        // NIVEL 3: DÍFICIL / COMPRENSIÓN PROFUNDA (15-20)
+        {
+            level: 3,
+            type: "mc",
+            question: "Caso: Lucía viajó y observó montañas elevadas, valles, campos de cultivo y sintió mucho frío de noche. ¿Qué región visitó?",
+            options: ["Costa", "Sierra", "Selva", "Mar Chico"],
+            answer: 1,
+            points: 20
+        },
+        {
+            level: 3,
+            type: "mc",
+            question: "¿Por qué en la Sierra se utiliza ropa más abrigadora a diferencia de la Costa cálida?",
+            options: [
+                "Por el clima frío de las zonas de altura",
+                "Porque no hay sol en todo el año",
+                "Porque la ropa abrigadora es más bonita",
+                "Por recomendación del díptico únicamente"
+            ],
+            answer: 0,
+            points: 20
+        },
+        {
+            level: 3,
+            type: "mc",
+            question: "¿Cuál es la función principal de las fotografías o imágenes en un díptico?",
+            options: [
+                "Ocupar espacio para escribir menos",
+                "Ayudar a comprender y complementar la información escrita",
+                "Hacer que la hoja pese más",
+                "Decorar sin relación con el tema"
+            ],
+            answer: 1,
+            points: 20
+        },
+        {
+            level: 3,
+            type: "vf",
+            question: "Proteger la biodiversidad y no contaminar los recursos es una acción de conservación para TODAS las regiones.",
+            options: ["Verdadero", "Falso"],
+            answer: 0,
+            points: 20
+        },
+        {
+            level: 3,
+            type: "mc",
+            question: "¿Qué valor transversal practicamos al valorar la diversidad geográfica y cultural de nuestros pueblos?",
+            options: ["Enfoque Ambiental", "Respeto Intercultural", "Competencia Matemática", "Puntualidad"],
+            answer: 1,
+            points: 20
+        },
+        {
+            level: 3,
+            type: "mc",
+            question: "¿Qué semejanza principal existe entre la Costa, Sierra y Selva?",
+            options: [
+                "Todas pertenecen al Perú y forman parte de su gran riqueza cultural y natural",
+                "Tienen exactamente las mismas plantas y animales",
+                "Tienen la misma temperatura durante todo el año",
+                "Ninguna, son países totalmente diferentes"
+            ],
+            answer: 0,
+            points: 20
+        }
+    ];
+
+    // STATE VARIABLES
+    let currentQ = 0;
+    let score = 0;
+    let correctAnswersCount = 0;
+    let selectedOption = null;
+    let matchSelections = { left: null, right: null };
+    let matchesMade = [];
+    let dragAnswers = {};
+
+    // DOM ELEMENTS
+    const startScreen = document.getElementById('start-screen');
+    const gameScreen = document.getElementById('game-screen');
+    const endScreen = document.getElementById('end-screen');
+    const interactiveArea = document.getElementById('interactive-area');
+    const feedbackEl = document.getElementById('feedback');
+    const submitBtn = document.getElementById('submit-btn');
+    const nextBtn = document.getElementById('next-btn');
+
+    function startGame() {
+        currentQ = 0;
+        score = 0;
+        correctAnswersCount = 0;
+        updateStats();
+        startScreen.classList.remove('active');
+        gameScreen.classList.add('active');
+        loadQuestion();
+    }
+
+    function updateStats() {
+        document.getElementById('score').textContent = score;
+        document.getElementById('q-progress').textContent = `${currentQ + 1}/${questions.length}`;
+        
+        const currentLevel = questions[currentQ] ? questions[currentQ].level : 1;
+        const levelBadge = document.getElementById('level-badge');
+        if(currentLevel === 1) {
+            levelBadge.textContent = "1 - Fácil";
+            levelBadge.style.background = "#2ecc71";
+        } else if(currentLevel === 2) {
+            levelBadge.textContent = "2 - Intermedio";
+            levelBadge.style.background = "#f39c12";
+        } else {
+            levelBadge.textContent = "3 - Desafío";
+            levelBadge.style.background = "#e74c3c";
+        }
+    }
+
+    function loadQuestion() {
+        // Reset state
+        selectedOption = null;
+        matchSelections = { left: null, right: null };
+        matchesMade = [];
+        dragAnswers = {};
+        feedbackEl.className = "";
+        feedbackEl.style.display = "none";
+        submitBtn.style.display = "block";
+        submitBtn.disabled = false;
+        nextBtn.style.display = "none";
+        interactiveArea.innerHTML = "";
+
+        updateStats();
+
+        const q = questions[currentQ];
+        document.getElementById('q-type-label').textContent = `Nivel ${q.level} • ${getQuestionTypeLabel(q.type)}`;
+        document.getElementById('q-text').textContent = q.question;
+
+        // Render interactive element based on type
+        switch (q.type) {
+            case "mc":
+            case "vf":
+                renderMultipleChoice(q);
+                break;
+            case "fill":
+                renderFillInTheBlank(q);
+                break;
+            case "match":
+                renderMatching(q);
+                break;
+            case "drag":
+                renderDragAndDrop(q);
+                break;
+        }
+    }
+
+    function getQuestionTypeLabel(type) {
+        switch(type) {
+            case "mc": return "Opción Múltiple";
+            case "vf": return "Verdadero o Falso";
+            case "fill": return "Completar";
+            case "match": return "Relacionar Columnas";
+            case "drag": return "Clasificar / Arrastrar";
+            default: return "Pregunta";
+        }
+    }
+
+    // RENDERERS
+    function renderMultipleChoice(q) {
+        const container = document.createElement('div');
+        container.className = 'options-grid ' + (q.options.length <= 2 ? 'two-cols' : '');
+        
+        q.options.forEach((opt, idx) => {
+            const btn = document.createElement('button');
+            btn.className = 'option-btn';
+            btn.innerHTML = `<strong>${String.fromCharCode(65 + idx)}.</strong> ${opt}`;
+            btn.onclick = () => {
+                document.querySelectorAll('.option-btn').forEach(b => b.classList.remove('selected'));
+                btn.classList.add('selected');
+                selectedOption = idx;
+            };
+            container.appendChild(btn);
+        });
+        interactiveArea.appendChild(container);
+    }
+
+    function renderFillInTheBlank(q) {
+        const input = document.createElement('input');
+        input.type = 'text';
+        input.className = 'input-box';
+        input.placeholder = 'Escribe tu respuesta aquí...';
+        input.id = 'fill-input';
+        input.oninput = (e) => {
+            selectedOption = e.target.value.trim().toLowerCase();
+        };
+        interactiveArea.appendChild(input);
+    }
+
+    function renderMatching(q) {
+        const container = document.createElement('div');
+        container.className = 'match-container';
+
+        const leftCol = document.createElement('div');
+        leftCol.className = 'match-col';
+        
+        const rightCol = document.createElement('div');
+        rightCol.className = 'match-col';
+
+        // Shuffle right side for display
+        const shuffledRight = [...q.pairs].map(p => p.right).sort(() => Math.random() - 0.5);
+
+        q.pairs.forEach((pair, idx) => {
+            const lDiv = document.createElement('div');
+            lDiv.className = 'match-item';
+            lDiv.dataset.val = pair.left;
+            lDiv.textContent = pair.left;
+            lDiv.onclick = () => selectMatch('left', lDiv, pair.left);
+            leftCol.appendChild(lDiv);
+        });
+
+        shuffledRight.forEach((val) => {
+            const rDiv = document.createElement('div');
+            rDiv.className = 'match-item';
+            rDiv.dataset.val = val;
+            rDiv.textContent = val;
+            rDiv.onclick = () => selectMatch('right', rDiv, val);
+            rightCol.appendChild(rDiv);
+        });
+
+        container.appendChild(leftCol);
+        container.appendChild(rightCol);
+        interactiveArea.appendChild(container);
+    }
+
+    function selectMatch(side, el, value) {
+        if (el.classList.contains('matched')) return;
+
+        const siblingItems = el.parentElement.querySelectorAll('.match-item');
+        siblingItems.forEach(i => {
+            if (!i.classList.contains('matched')) i.classList.remove('selected');
+        });
+
+        el.classList.add('selected');
+        matchSelections[side] = { element: el, value: value };
+
+        if (matchSelections.left && matchSelections.right) {
+            // Pair formed
+            matchesMade.push({
+                left: matchSelections.left.value,
+                right: matchSelections.right.value
+            });
+
+            matchSelections.left.element.classList.remove('selected');
+            matchSelections.left.element.classList.add('matched');
+            matchSelections.right.element.classList.remove('selected');
+            matchSelections.right.element.classList.add('matched');
+
+            matchSelections = { left: null, right: null };
+        }
+    }
+
+    function renderDragAndDrop(q) {
+        const container = document.createElement('div');
+        container.className = 'drag-container';
+
+        const itemsBox = document.createElement('div');
+        itemsBox.className = 'drag-items';
+        itemsBox.id = 'drag-pool';
+
+        q.items.forEach((item, idx) => {
+            const span = document.createElement('div');
+            span.className = 'drag-item';
+            span.draggable = true;
+            span.textContent = item.text;
+            span.id = `drag-${idx}`;
+            span.dataset.cat = item.cat;
+            span.dataset.text = item.text;
+
+            span.ondragstart = (e) => {
+                e.dataTransfer.setData("text/plain", JSON.stringify({ id: span.id, text: item.text, cat: item.cat }));
+            };
+            itemsBox.appendChild(span);
+        });
+
+        const zonesBox = document.createElement('div');
+        zonesBox.className = 'drop-zones';
+
+        q.categories.forEach(cat => {
+            const zone = document.createElement('div');
+            zone.className = 'drop-zone';
+            zone.dataset.category = cat;
+            zone.innerHTML = `<h4>${cat}</h4>`;
+
+            zone.ondragover = (e) => e.preventDefault();
+            zone.ondrop = (e) => {
+                e.preventDefault();
+                const data = JSON.parse(e.dataTransfer.getData("text/plain"));
+                const draggedEl = document.getElementById(data.id);
+                zone.appendChild(draggedEl);
+                dragAnswers[data.text] = cat;
+            };
+
+            zonesBox.appendChild(zone);
+        });
+
+        container.appendChild(itemsBox);
+        container.appendChild(zonesBox);
+        interactiveArea.appendChild(container);
+    }
+
+    // VALIDATION LOGIC
+    function validateAnswer() {
+        const q = questions[currentQ];
+        let isCorrect = false;
+
+        if (q.type === 'mc' || q.type === 'vf') {
+            if (selectedOption === null) {
+                alert("Por favor, selecciona una opción antes de comprobar.");
+                return;
+            }
+            isCorrect = (selectedOption === q.answer);
+        } 
+        else if (q.type === 'fill') {
+            if (!selectedOption) {
+                alert("Por favor, escribe una respuesta.");
+                return;
+            }
+            isCorrect = (selectedOption === q.answer.toLowerCase());
+        } 
+        else if (q.type === 'match') {
+            if (matchesMade.length < q.pairs.length) {
+                alert("Por favor, relaciona todos los pares antes de comprobar.");
+                return;
+            }
+            isCorrect = matchesMade.every(m => {
+                const pair = q.pairs.find(p => p.left === m.left);
+                return pair && pair.right === m.right;
+            });
+        } 
+        else if (q.type === 'drag') {
+            if (Object.keys(dragAnswers).length < q.items.length) {
+                alert("Por favor, arrastra todos los elementos a sus respectivas regiones.");
+                return;
+            }
+            isCorrect = q.items.every(item => dragAnswers[item.text] === item.cat);
+        }
+
+        // Feedback & Scoring
+        submitBtn.style.display = "none";
+        nextBtn.style.display = "block";
+
+        if (isCorrect) {
+            playSound('correct');
+            score += q.points;
+            correctAnswersCount++;
+            feedbackEl.className = "correct";
+            feedbackEl.textContent = "¡Excelente! Respuesta correcta. +" + q.points + " puntos 🌟";
+        } else {
+            playSound('wrong');
+            feedbackEl.className = "wrong";
+            let correctInfo = "";
+            if(q.type === 'mc' || q.type === 'vf') correctInfo = `La respuesta correcta era: "${q.options[q.answer]}"`;
+            else if(q.type === 'fill') correctInfo = `La respuesta correcta era: "${q.answer}"`;
+            else correctInfo = "Revisa atentamente las características de cada región.";
+            
+            feedbackEl.textContent = "¡Inténtalo de nuevo en la próxima! " + correctInfo;
+        }
+
+        document.getElementById('score').textContent = score;
+    }
+
+    function nextQuestion() {
+        currentQ++;
+        if (currentQ < questions.length) {
+            loadQuestion();
+        } else {
+            showEndScreen();
+        }
+    }
+
+    function showEndScreen() {
+        gameScreen.classList.remove('active');
+        endScreen.classList.add('active');
+        playSound('win');
+
+        document.getElementById('final-score').textContent = score;
+        document.getElementById('correct-count').textContent = correctAnswersCount;
+
+        const msgEl = document.getElementById('reward-message');
+        if (correctAnswersCount >= 18) {
+            msgEl.textContent = "🏆 ¡Fantástico! ¡Eres un Maestro Explorador del Perú! Conocimiento perfecto.";
+        } else if (correctAnswersCount >= 12) {
+            msgEl.textContent = "⭐ ¡Muy buen trabajo! Tienes un gran conocimiento sobre las regiones de nuestro país.";
+        } else {
+            msgEl.textContent = "👍 ¡Buen intento! Te invitamos a volver a leer el díptico para seguir aprendiendo.";
+        }
+    }
+
+    function restartGame() {
+        endScreen.classList.remove('active');
+        startScreen.classList.add('active');
+    }
+</script>
+</body>
+</html>
