@@ -86,7 +86,7 @@
             justify-content: center;
         }
 
-        /* START SCREEN */
+        /* SCREEN MANAGEMENT */
         .screen {
             display: none;
             flex-direction: column;
@@ -116,13 +116,6 @@
             transform: translateY(-2px);
             box-shadow: 0 6px 12px rgba(0,0,0,0.15);
             filter: brightness(1.1);
-        }
-
-        .btn:disabled {
-            background-color: #bdc3c7;
-            cursor: not-allowed;
-            transform: none;
-            box-shadow: none;
         }
 
         /* QUESTION STYLES */
@@ -174,30 +167,59 @@
             gap: 10px;
         }
 
-        .option-btn:hover {
+        .option-btn:hover:not(.disabled) {
             border-color: var(--accent-color);
             background: #ebf5fb;
         }
 
-        .option-btn.selected {
-            border-color: var(--accent-color);
-            background: #d4e6f1;
+        .option-btn.correct {
+            border-color: var(--correct-color) !important;
+            background: #d4edda !important;
+            color: #155724 !important;
             font-weight: bold;
         }
 
+        .option-btn.wrong {
+            border-color: var(--wrong-color) !important;
+            background: #f8d7da !important;
+            color: #721c24 !important;
+            font-weight: bold;
+        }
+
+        .option-btn.disabled {
+            cursor: default;
+            pointer-events: none;
+        }
+
         /* Text Input Questions */
-        .input-box {
+        .input-container {
+            display: flex;
+            gap: 10px;
             width: 100%;
+            margin-bottom: 20px;
+        }
+
+        .input-box {
+            flex-grow: 1;
             padding: 15px;
             font-size: 1.2rem;
             border: 2px solid #ced4da;
             border-radius: 10px;
-            margin-bottom: 20px;
             outline: none;
         }
 
         .input-box:focus {
             border-color: var(--accent-color);
+        }
+
+        .input-box.correct {
+            border-color: var(--correct-color);
+            background: #d4edda;
+        }
+
+        .input-box.wrong {
+            border-color: var(--wrong-color);
+            background: #f8d7da;
         }
 
         /* Matching Questions */
@@ -236,8 +258,8 @@
         }
 
         .match-item.matched {
-            background: #d3f9d8;
-            border-color: #2b8a3e;
+            background: #e9ecef;
+            border-color: #adb5bd;
             cursor: default;
         }
 
@@ -294,6 +316,16 @@
             margin-bottom: 5px;
         }
 
+        .drop-zone.correct {
+            border-color: var(--correct-color);
+            background: #e8f8f0;
+        }
+
+        .drop-zone.wrong {
+            border-color: var(--wrong-color);
+            background: #fceae8;
+        }
+
         /* FEEDBACK AREA */
         #feedback {
             margin-top: 15px;
@@ -302,13 +334,14 @@
             font-weight: bold;
             text-align: center;
             display: none;
+            width: 100%;
         }
 
         #feedback.correct {
             display: block;
             background-color: #d4edda;
             color: #155724;
-            border: 1fr solid #c3e6cb;
+            border: 1px solid #c3e6cb;
         }
 
         #feedback.wrong {
@@ -316,13 +349,6 @@
             background-color: #f8d7da;
             color: #721c24;
             border: 1px solid #f5c6cb;
-        }
-
-        /* ACTION BUTTONS */
-        .action-bar {
-            display: flex;
-            justify-content: flex-end;
-            margin-top: 15px;
         }
 
         /* END SCREEN */
@@ -365,7 +391,6 @@
     </header>
 
     <div id="content-area">
-        <!-- START SCREEN -->
         <div id="start-screen" class="screen active">
             <h2 style="color: var(--accent-color);">¡Bienvenidos a la Aventura!</h2>
             <p style="font-size: 1.1rem; max-width: 600px;">
@@ -373,36 +398,27 @@
                 Supera los 3 niveles de desafío para obtener el título de <strong>Gran Explorador Patrio</strong>.
             </p>
             <div style="text-align: left; background: #e8f4f8; padding: 15px; border-radius: 10px; width: 100%; max-width: 500px;">
-                <strong>🎮 Instrucciones:</strong>
+                <strong>🎮 Modo Automático:</strong>
                 <ul style="margin-left: 20px; margin-top: 5px;">
                     <li>Completa las 20 preguntas divididas en 3 niveles.</li>
-                    <li>Lee atentamente cada pregunta antes de responder.</li>
-                    <li>Ganarás puntos por cada respuesta correcta.</li>
-                    <li>Debes validar tu respuesta para avanzar a la siguiente.</li>
+                    <li><strong>¡Sin botones!</strong> Haz tu selección y el juego validará en tiempo real y avanzará solo en 2 segundos.</li>
+                    <li>Ganarás puntos por cada respuesta correcta y sonidos en vivo.</li>
                 </ul>
             </div>
             <button class="btn" onclick="startGame()">¡Empezar Aventura!</button>
         </div>
 
-        <!-- GAMEPLAY SCREEN -->
         <div id="game-screen" class="screen">
             <div class="q-header">
                 <span class="q-number" id="q-type-label">Pregunta</span>
                 <h3 class="q-text" id="q-text">Cargando pregunta...</h3>
             </div>
 
-            <!-- Dynamic Interactive Area -->
             <div id="interactive-area" style="width: 100%;"></div>
 
             <div id="feedback"></div>
-
-            <div class="action-bar" style="width: 100%;">
-                <button id="submit-btn" class="btn" onclick="validateAnswer()">Comprobar Respuesta</button>
-                <button id="next-btn" class="btn" onclick="nextQuestion()" style="display: none;">Siguiente Pregunta ➔</button>
-            </div>
         </div>
 
-        <!-- END SCREEN -->
         <div id="end-screen" class="screen">
             <div class="trophy">🏆</div>
             <h2>¡Felicidades, Explorador!</h2>
@@ -420,7 +436,7 @@
 </div>
 
 <script>
-    // AUDIO SYNTHESIZER (Web Audio API for zero external dependencies)
+    // AUDIO SYNTHESIZER (Web Audio API)
     const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
 
     function playSound(type) {
@@ -460,7 +476,7 @@
         }
     }
 
-    // GAME DATA (20 Questions based on the reading session)
+    // GAME DATA (20 Questions)
     const questions = [
         // NIVEL 1: FÁCIL (1-7)
         {
@@ -591,7 +607,7 @@
             points: 15
         },
 
-        // NIVEL 3: DÍFICIL / COMPRENSIÓN PROFUNDA (15-20)
+        // NIVEL 3: DESAFÍO / COMPRENSIÓN PROFUNDA (15-20)
         {
             level: 3,
             type: "mc",
@@ -661,10 +677,10 @@
     let currentQ = 0;
     let score = 0;
     let correctAnswersCount = 0;
-    let selectedOption = null;
     let matchSelections = { left: null, right: null };
     let matchesMade = [];
     let dragAnswers = {};
+    let isProcessing = false;
 
     // DOM ELEMENTS
     const startScreen = document.getElementById('start-screen');
@@ -672,8 +688,6 @@
     const endScreen = document.getElementById('end-screen');
     const interactiveArea = document.getElementById('interactive-area');
     const feedbackEl = document.getElementById('feedback');
-    const submitBtn = document.getElementById('submit-btn');
-    const nextBtn = document.getElementById('next-btn');
 
     function startGame() {
         currentQ = 0;
@@ -704,16 +718,12 @@
     }
 
     function loadQuestion() {
-        // Reset state
-        selectedOption = null;
+        isProcessing = false;
         matchSelections = { left: null, right: null };
         matchesMade = [];
         dragAnswers = {};
         feedbackEl.className = "";
         feedbackEl.style.display = "none";
-        submitBtn.style.display = "block";
-        submitBtn.disabled = false;
-        nextBtn.style.display = "none";
         interactiveArea.innerHTML = "";
 
         updateStats();
@@ -722,7 +732,6 @@
         document.getElementById('q-type-label').textContent = `Nivel ${q.level} • ${getQuestionTypeLabel(q.type)}`;
         document.getElementById('q-text').textContent = q.question;
 
-        // Render interactive element based on type
         switch (q.type) {
             case "mc":
             case "vf":
@@ -751,7 +760,7 @@
         }
     }
 
-    // RENDERERS
+    // RENDERERS WITH AUTOMATIC TRIGGERS
     function renderMultipleChoice(q) {
         const container = document.createElement('div');
         container.className = 'options-grid ' + (q.options.length <= 2 ? 'two-cols' : '');
@@ -761,9 +770,23 @@
             btn.className = 'option-btn';
             btn.innerHTML = `<strong>${String.fromCharCode(65 + idx)}.</strong> ${opt}`;
             btn.onclick = () => {
-                document.querySelectorAll('.option-btn').forEach(b => b.classList.remove('selected'));
-                btn.classList.add('selected');
-                selectedOption = idx;
+                if (isProcessing) return;
+                isProcessing = true;
+                
+                const isCorrect = (idx === q.answer);
+                
+                // Visual status
+                if (isCorrect) {
+                    btn.classList.add('correct');
+                } else {
+                    btn.classList.add('wrong');
+                    // Highlight correct one
+                    const allBtns = container.querySelectorAll('.option-btn');
+                    allBtns[q.answer].classList.add('correct');
+                }
+                
+                container.querySelectorAll('.option-btn').forEach(b => b.classList.add('disabled'));
+                processResult(isCorrect, isCorrect ? "" : `La respuesta correcta era: "${q.options[q.answer]}"`);
             };
             container.appendChild(btn);
         });
@@ -771,15 +794,44 @@
     }
 
     function renderFillInTheBlank(q) {
+        const container = document.createElement('div');
+        container.className = 'input-container';
+
         const input = document.createElement('input');
         input.type = 'text';
         input.className = 'input-box';
-        input.placeholder = 'Escribe tu respuesta aquí...';
-        input.id = 'fill-input';
-        input.oninput = (e) => {
-            selectedOption = e.target.value.trim().toLowerCase();
+        input.placeholder = 'Escribe tu respuesta y presiona Enter...';
+
+        const submitInput = () => {
+            if (isProcessing) return;
+            const val = input.value.trim().toLowerCase();
+            if (!val) return;
+
+            isProcessing = true;
+            input.disabled = true;
+            const isCorrect = (val === q.answer.toLowerCase());
+
+            if (isCorrect) {
+                input.classList.add('correct');
+            } else {
+                input.classList.add('wrong');
+            }
+
+            processResult(isCorrect, isCorrect ? "" : `La respuesta correcta era: "${q.answer}"`);
         };
-        interactiveArea.appendChild(input);
+
+        input.onkeypress = (e) => {
+            if (e.key === 'Enter') submitInput();
+        };
+
+        const btn = document.createElement('button');
+        btn.className = 'btn';
+        btn.textContent = 'Enviar';
+        btn.onclick = submitInput;
+
+        container.appendChild(input);
+        container.appendChild(btn);
+        interactiveArea.appendChild(container);
     }
 
     function renderMatching(q) {
@@ -792,15 +844,14 @@
         const rightCol = document.createElement('div');
         rightCol.className = 'match-col';
 
-        // Shuffle right side for display
         const shuffledRight = [...q.pairs].map(p => p.right).sort(() => Math.random() - 0.5);
 
-        q.pairs.forEach((pair, idx) => {
+        q.pairs.forEach((pair) => {
             const lDiv = document.createElement('div');
             lDiv.className = 'match-item';
             lDiv.dataset.val = pair.left;
             lDiv.textContent = pair.left;
-            lDiv.onclick = () => selectMatch('left', lDiv, pair.left);
+            lDiv.onclick = () => selectMatch('left', lDiv, pair.left, q);
             leftCol.appendChild(lDiv);
         });
 
@@ -809,7 +860,7 @@
             rDiv.className = 'match-item';
             rDiv.dataset.val = val;
             rDiv.textContent = val;
-            rDiv.onclick = () => selectMatch('right', rDiv, val);
+            rDiv.onclick = () => selectMatch('right', rDiv, val, q);
             rightCol.appendChild(rDiv);
         });
 
@@ -818,8 +869,8 @@
         interactiveArea.appendChild(container);
     }
 
-    function selectMatch(side, el, value) {
-        if (el.classList.contains('matched')) return;
+    function selectMatch(side, el, value, q) {
+        if (isProcessing || el.classList.contains('matched')) return;
 
         const siblingItems = el.parentElement.querySelectorAll('.match-item');
         siblingItems.forEach(i => {
@@ -830,7 +881,6 @@
         matchSelections[side] = { element: el, value: value };
 
         if (matchSelections.left && matchSelections.right) {
-            // Pair formed
             matchesMade.push({
                 left: matchSelections.left.value,
                 right: matchSelections.right.value
@@ -842,6 +892,17 @@
             matchSelections.right.element.classList.add('matched');
 
             matchSelections = { left: null, right: null };
+
+            // Automatic validation upon finishing all matches
+            if (matchesMade.length === q.pairs.length) {
+                isProcessing = true;
+                const isCorrect = matchesMade.every(m => {
+                    const pair = q.pairs.find(p => p.left === m.left);
+                    return pair && pair.right === m.right;
+                });
+                
+                processResult(isCorrect, isCorrect ? "" : "Revisa atentamente las características de cada región.");
+            }
         }
     }
 
@@ -851,7 +912,6 @@
 
         const itemsBox = document.createElement('div');
         itemsBox.className = 'drag-items';
-        itemsBox.id = 'drag-pool';
 
         q.items.forEach((item, idx) => {
             const span = document.createElement('div');
@@ -859,11 +919,10 @@
             span.draggable = true;
             span.textContent = item.text;
             span.id = `drag-${idx}`;
-            span.dataset.cat = item.cat;
-            span.dataset.text = item.text;
 
             span.ondragstart = (e) => {
-                e.dataTransfer.setData("text/plain", JSON.stringify({ id: span.id, text: item.text, cat: item.cat }));
+                if(isProcessing) return;
+                e.dataTransfer.setData("text/plain", JSON.stringify({ id: span.id, text: item.text }));
             };
             itemsBox.appendChild(span);
         });
@@ -879,11 +938,24 @@
 
             zone.ondragover = (e) => e.preventDefault();
             zone.ondrop = (e) => {
+                if(isProcessing) return;
                 e.preventDefault();
                 const data = JSON.parse(e.dataTransfer.getData("text/plain"));
                 const draggedEl = document.getElementById(data.id);
                 zone.appendChild(draggedEl);
                 dragAnswers[data.text] = cat;
+
+                // Automatic validation upon dropping all elements
+                if (Object.keys(dragAnswers).length === q.items.length) {
+                    isProcessing = true;
+                    const isCorrect = q.items.every(item => dragAnswers[item.text] === item.cat);
+                    
+                    zonesBox.querySelectorAll('.drop-zone').forEach(z => {
+                        z.classList.add(isCorrect ? 'correct' : 'wrong');
+                    });
+
+                    processResult(isCorrect, isCorrect ? "" : "Revisa en qué región vive cada especie o elemento.");
+                }
             };
 
             zonesBox.appendChild(zone);
@@ -894,74 +966,34 @@
         interactiveArea.appendChild(container);
     }
 
-    // VALIDATION LOGIC
-    function validateAnswer() {
+    // AUTOMATIC EVALUATION AND TRANSITION
+    function processResult(isCorrect, extraInfo) {
         const q = questions[currentQ];
-        let isCorrect = false;
-
-        if (q.type === 'mc' || q.type === 'vf') {
-            if (selectedOption === null) {
-                alert("Por favor, selecciona una opción antes de comprobar.");
-                return;
-            }
-            isCorrect = (selectedOption === q.answer);
-        } 
-        else if (q.type === 'fill') {
-            if (!selectedOption) {
-                alert("Por favor, escribe una respuesta.");
-                return;
-            }
-            isCorrect = (selectedOption === q.answer.toLowerCase());
-        } 
-        else if (q.type === 'match') {
-            if (matchesMade.length < q.pairs.length) {
-                alert("Por favor, relaciona todos los pares antes de comprobar.");
-                return;
-            }
-            isCorrect = matchesMade.every(m => {
-                const pair = q.pairs.find(p => p.left === m.left);
-                return pair && pair.right === m.right;
-            });
-        } 
-        else if (q.type === 'drag') {
-            if (Object.keys(dragAnswers).length < q.items.length) {
-                alert("Por favor, arrastra todos los elementos a sus respectivas regiones.");
-                return;
-            }
-            isCorrect = q.items.every(item => dragAnswers[item.text] === item.cat);
-        }
-
-        // Feedback & Scoring
-        submitBtn.style.display = "none";
-        nextBtn.style.display = "block";
 
         if (isCorrect) {
             playSound('correct');
             score += q.points;
             correctAnswersCount++;
             feedbackEl.className = "correct";
-            feedbackEl.textContent = "¡Excelente! Respuesta correcta. +" + q.points + " puntos 🌟";
+            feedbackEl.textContent = `¡Excelente! Respuesta correcta. +${q.points} puntos 🌟`;
         } else {
             playSound('wrong');
             feedbackEl.className = "wrong";
-            let correctInfo = "";
-            if(q.type === 'mc' || q.type === 'vf') correctInfo = `La respuesta correcta era: "${q.options[q.answer]}"`;
-            else if(q.type === 'fill') correctInfo = `La respuesta correcta era: "${q.answer}"`;
-            else correctInfo = "Revisa atentamente las características de cada región.";
-            
-            feedbackEl.textContent = "¡Inténtalo de nuevo en la próxima! " + correctInfo;
+            feedbackEl.textContent = `¡Incorrecto! ${extraInfo}`;
         }
 
+        feedbackEl.style.display = "block";
         document.getElementById('score').textContent = score;
-    }
 
-    function nextQuestion() {
-        currentQ++;
-        if (currentQ < questions.length) {
-            loadQuestion();
-        } else {
-            showEndScreen();
-        }
+        // Auto transition after 2 seconds
+        setTimeout(() => {
+            currentQ++;
+            if (currentQ < questions.length) {
+                loadQuestion();
+            } else {
+                showEndScreen();
+            }
+        }, 2000);
     }
 
     function showEndScreen() {
